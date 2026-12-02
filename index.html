@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f6f7f8">
+    <meta name="description" content="A place for your people, your photos, and all the stories in between. A private shared travel journal.">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline'; connect-src 'self' https://images.unsplash.com https://*.supabase.co wss://*.supabase.co https://cdn.jsdelivr.net https://esm.sh; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; media-src 'self' blob: https://*.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="WeWereHere">
+    <title>WeWereHere · Shared travel memories</title>
+    <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./assets/icon-180.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#view">Skip to your trip</a>
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="./" aria-label="WeWereHere home">
+        <img src="./assets/icon.svg" width="34" height="34" alt="">
+        <span>wewerehere<span class="brand-dot">.</span></span>
+      </a>
+      <p class="sidebar-caption">Good company.<br>Even better memories.</p>
+      <nav class="main-nav" aria-label="Trip sections">
+        <button type="button" class="nav-item active" data-action="nav" data-tab="feed" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span>Feed</span>
+        </button>
+        <button type="button" class="nav-item" data-action="nav" data-tab="gallery">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Gallery</span>
+        </button>
+        <button type="button" class="nav-item" data-action="nav" data-tab="timeline">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M11 6h9M11 12h7M11 18h9"/><circle cx="7" cy="6" r="1.5"/><circle cx="7" cy="12" r="1.5"/><circle cx="7" cy="18" r="1.5"/></svg><span>Diary</span>
+        </button>
+        <button type="button" class="nav-item" data-action="nav" data-tab="group">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 15a5 5 0 0 1 4 4v2"/></svg><span>Group</span>
+        </button>
+        <button type="button" class="button primary new-post-nav" data-action="new-post" aria-label="New post">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New post</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <button type="button" class="all-trips" data-action="trips">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></svg><span>All my trips</span>
+        </button>
+        <button type="button" class="account-button" data-action="account">
+          <span id="account-avatar" class="avatar">Y</span>
+          <span class="account-copy"><strong id="account-name">Your profile</strong><span>Account & settings</span></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <a href="./" class="brand" aria-label="WeWereHere home"><img src="./assets/icon.svg" width="30" height="30" alt=""><span>wewerehere<span class="brand-dot">.</span></span></a>
+          <button type="button" class="icon-button" data-action="account" aria-label="Your account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></button>
+        </div>
+        <div class="trip-switcher">
+          <label class="eyebrow" for="trip-select">THE ADVENTURE</label>
+          <div class="select-wrap"><select id="trip-select" aria-label="Choose your trip"><option value="">Your shared travel journal</option></select></div>
+          <span id="header-title" class="sr-only">Your shared travel journal</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="icon-button refresh-button" data-action="refresh" aria-label="Refresh trip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 6.1a8 8 0 0 1 13.2 2.4M4.7 15.5a8 8 0 0 0 13.2 2.4"/></svg></button>
+          <button type="button" class="button secondary upload-button" data-action="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>Upload photos</span></button>
+        </div>
+      </header>
+      <div id="connection-banner" class="connection-banner" role="status"></div>
+      <div class="content-layout">
+        <main id="view" tabindex="-1" aria-label="Trip content">
+          <div class="loading-state"><span class="spinner" aria-hidden="true"></span><p>Getting your memories together…</p></div>
+          <noscript><div class="setup-notice">Please enable JavaScript to use your shared travel journal.</div></noscript>
+        </main>
+        <aside id="context" class="context-panel" aria-label="About this trip"></aside>
+      </div>
+      <footer class="app-footer">A little place for everything you don’t want to forget.</footer>
+    </div>
+    <dialog id="modal" aria-label="WeWereHere dialog"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>
