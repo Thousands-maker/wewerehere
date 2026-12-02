@@ -22,6 +22,10 @@ The source bundle contains the website, Supabase database and access policies, a
 - Draft captions and selected files saved in IndexedDB on the current device.
 - Home Screen manifest and offline application shell.
 
+## Colour palette
+
+The interface draws on [Pantone's Aqua Splash product applications](https://www.pantone.com/articles/color-of-the-year/pantone-color-of-the-year-2027-aqua-splash-product-applications), particularly its aqua, crisp white and sea-blue pairing. The app uses `#85CED1` as a screen approximation of Aqua Splash, with deep sea `#173F46`, pale aqua `#F2F8F8` and white surfaces. Supporting interface tones are design adaptations, not an official Pantone palette. Primary aqua buttons use dark text; links and small active controls use darker teal for readable contrast.
+
 ## Setup
 
 ### 1. Create the Supabase project

@@ -1,6 +1,6 @@
 // Only the application shell is cached. Private cloud media and API responses
 // never enter a shared service-worker cache.
-const CACHE = 'wwh-shell-v1';
+const CACHE = 'wwh-shell-v2-aqua';
 const FILES = ['./', './index.html', './styles.css', './app.js', './data.js', './config.js', './manifest.webmanifest', './assets/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
