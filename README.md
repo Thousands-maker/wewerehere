@@ -17,7 +17,7 @@ The source bundle contains the website, Supabase database and access policies, a
 - Gallery search, contributor filtering, media filtering and original-file downloads.
 - A chronological diary based on the date selected by the contributor.
 - Multiple trips, private invite links, trip membership and organiser controls.
-- Email/password accounts when Supabase is configured.
+- Email/password accounts and Google sign-in when their Supabase providers are configured.
 - Private storage with trip-member access policies and short-lived signed previews.
 - Draft captions and selected files saved in IndexedDB on the current device.
 - Home Screen manifest and offline application shell.
@@ -77,6 +77,29 @@ Enable the Email provider. The app uses email/password registration and sign-in.
 
 **Email delivery:** Supabase's default SMTP sender is for testing and restricts recipients to project-team addresses. Configure a custom SMTP provider before inviting ordinary travellers to register. Do not assume that a successful project setup means confirmation emails can reach every group member. For a closed initial test, a project administrator can prepare test accounts in the dashboard, using passwords that are not committed or shared in source code.
 
+#### Continue with Google
+
+The website includes a Google sign-in button. Enable the Google provider after creating a web OAuth client; no additional SQL is needed. Until enabled, the button explains that Google sign-in is unavailable and leaves the email form usable.
+
+1. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview), select or create a project, and complete **Get started**. Name the app **WeWereHere**, supply a support/contact email and choose **External** so friends can use their own accounts.
+2. In **Data Access**, use only `openid`, `https://www.googleapis.com/auth/userinfo.email`, and `https://www.googleapis.com/auth/userinfo.profile`.
+3. Open [Clients → Create client](https://console.cloud.google.com/auth/clients/create), choose **Web application**, and enter:
+
+| Google setting | Value |
+| --- | --- |
+| Name | `WeWereHere Web` |
+| Authorized JavaScript origins | `https://thousands-maker.github.io` |
+| Authorized redirect URIs | `https://sxlclstjiyypvfstjwse.supabase.co/auth/v1/callback` |
+
+4. Copy the resulting **Client ID** and **Client Secret** directly into [Supabase's Google provider settings](https://supabase.com/dashboard/project/sxlclstjiyypvfstjwse/auth/providers?provider=Google). Enable Google and save. The secret stays in Supabase; it is not website configuration.
+5. Keep the Supabase Site URL and allowed redirect URL set to `https://thousands-maker.github.io/wewerehere/`, then open the website in Safari/Chrome and choose **Continue with Google**.
+
+The app requests only basic sign-in identity. Normal verified Google/Gmail sign-in does not require a separate Supabase confirmation email. Email/password accounts retain their existing confirmation settings. A first Google account initially uses the profile name **Traveller**; it can be changed in **Account & settings**. Pending trip invitations remain available after returning from Google in the same browser.
+
+Google's current testing rules exempt sign-in-only requests for these basic scopes from the test-user list and seven-day authorization limit. The **External** audience can be published through **Audience** when ready; this is separate from optional branding verification. See [Supabase's Google guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [Google's audience guidance](https://support.google.com/cloud/answer/15549945).
+
+**Verification:** The disabled-provider path, callback error handling and redirect parameters are tested. A real Google login remains unverified until the OAuth client is configured in the project.
+
 ### 6. Verify and invite
 
 Run the rollback-only [authorization test](tests/security.sql) in a staging project's SQL Editor after the setup. Then test the real app using two accounts:
@@ -112,6 +135,8 @@ Open it once while online to cache the application shell. Drafts stay in the cur
 ## Development
 
 The app uses plain HTML, CSS and ES modules. Supabase's JavaScript SDK is loaded only in connected mode from a pinned CDN version. Sample images are fetched from Unsplash and clearly marked as preview content; no traveller photos are stored in the repository.
+
+The Google button uses Google's [official brand icon](https://developers.google.com/static/identity/images/g-logo.png) and a locally served Google Sans Medium Latin font from Google Fonts. Its [SIL Open Font License](assets/google-sans-LICENSE.txt) is included. The Google button follows its own standard colours within the app's Aqua Splash theme.
 
 ```sh
 npm run check

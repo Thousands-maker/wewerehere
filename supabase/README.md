@@ -22,6 +22,8 @@ Add that same URL to the allowed redirect URLs. Retain the trailing slash. Use t
 
 Enable the **Email** authentication provider. The app uses email and password registration/sign-in. With email confirmation enabled, a new user must follow the confirmation email before signing in. Configure a production email provider before inviting a wider group; Supabase's default email sender is intended for initial testing and may restrict recipients.
 
+**Google sign-in:** Follow the [Google OAuth setup in the main README](../README.md#continue-with-google), then enable Google in this project's provider settings. Use `https://sxlclstjiyypvfstjwse.supabase.co/auth/v1/callback` as Google's redirect URI; the website address remains Supabase's return URL. Store the Google client secret only in Supabase's provider settings. No additional database migration is required. Normal verified Google/Gmail accounts can sign in without the email/password confirmation-email step; retain confirmation for email/password registrations. New Google profiles use **Traveller** until the user changes their display name in the app.
+
 Official references:
 
 - [Email/password authentication](https://supabase.com/docs/guides/auth/passwords)

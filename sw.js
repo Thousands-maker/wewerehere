@@ -1,9 +1,9 @@
 // Only the application shell is cached. Private cloud media and API responses
 // never enter a shared service-worker cache.
-const CACHE = 'wwh-shell-v2-aqua';
-const FILES = ['./', './index.html', './styles.css', './app.js', './data.js', './config.js', './manifest.webmanifest', './assets/icon.svg'];
+const CACHE = 'wwh-shell-v3-google';
+const FILES = ['./', './index.html', './styles.css', './app.js', './data.js', './config.js', './manifest.webmanifest', './assets/icon.svg', './assets/google-g.png', './assets/google-sans.woff2'];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(path => new Request(path, { cache: 'reload' })))));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('wwh-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));

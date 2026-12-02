@@ -69,6 +69,63 @@ export function isConfigured() {
   return validatePublicConfig(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 }
 
+// Check the public provider settings before leaving the app. The SDK builds its
+// OAuth URL locally, so it cannot report a disabled provider before redirecting.
+export async function beginGoogleSignIn(client, { href = globalThis.location?.href, request = globalThis.fetch } = {}) {
+  let redirectTo;
+  try {
+    const current = new URL(href);
+    if (!['https:', 'http:'].includes(current.protocol)) throw new Error('Unsupported origin.');
+    redirectTo = new URL('./', current).href;
+  } catch { throw new Error('Reload this page before starting Google sign-in.'); }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let settings;
+  try {
+    const response = await request(`${SUPABASE_URL.trim().replace(/\/$/, '')}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY.trim() },
+      cache: 'no-store', credentials: 'omit', signal: controller.signal
+    });
+    if (!response.ok) throw new Error('Provider settings unavailable.');
+    settings = await response.json();
+    if (typeof settings?.external?.google !== 'boolean') throw new Error('Provider settings incomplete.');
+  } catch {
+    throw new Error('Unable to check Google sign-in. Check your connection and try again.');
+  } finally { clearTimeout(timeout); }
+
+  if (!settings.external.google) throw new Error('Google sign-in isn’t available yet. You can still use email.');
+  try {
+    return unwrap(await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, queryParams: { prompt: 'select_account' } }
+    }));
+  } catch { throw new Error('Google sign-in could not start. Please try again.'); }
+}
+
+// Return safe display text, never the provider's raw error description. Keep
+// successful callbacks intact for the SDK, including codes and session tokens.
+export function readAuthReturnError(href) {
+  let url;
+  try { url = new URL(href); } catch { return null; }
+  const fields = ['error', 'error_code', 'error_description'];
+  const query = new URLSearchParams(url.search);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const queryError = fields.some(key => query.has(key));
+  const fragmentError = fields.some(key => fragment.has(key));
+  if (!queryError && !fragmentError) return null;
+
+  const codes = [query, fragment].flatMap(params => ['error', 'error_code'].flatMap(key => params.getAll(key))).map(code => code.toLowerCase());
+  const cancelled = codes.some(code => ['access_denied', 'user_cancelled', 'user_canceled', 'cancelled', 'canceled'].includes(code));
+  const removeErrors = raw => raw.split('&').filter(part => !fields.includes(new URLSearchParams(part).keys().next().value)).join('&');
+  if (queryError) url.search = removeErrors(url.search.slice(1));
+  if (fragmentError) url.hash = removeErrors(url.hash.slice(1));
+  return {
+    message: cancelled ? 'Google sign-in was cancelled. You can try again or use email.' : 'Sign-in could not be completed. Please try again.',
+    cleanUrl: url.href
+  };
+}
+
 export function validateMediaFile(file) {
   if (!file || !Number.isFinite(file.size) || file.size <= 0) throw new Error('This file is empty or cannot be read.');
   if (file.size > MAX_FILE_BYTES) throw new Error('Each file must be 50 MB or smaller.');
@@ -353,6 +410,7 @@ function createCloudStore() {
       return { user: result.user, needsConfirmation: !result.session };
     },
     async signIn(email, password) { const result = unwrap(await client.auth.signInWithPassword({ email: email.trim(), password })); await profileUser(result.user); return store.user; },
+    async signInWithGoogle() { return beginGoogleSignIn(client); },
     async signOut() { unwrap(await client.auth.signOut({ scope: 'local' })); store.user = null; },
     onAuthChange(callback) { listeners.add(callback); return () => listeners.delete(callback); },
     async getTrips() { userId(); return allRows(() => client.from('wwh_trips').select('*').order('created_at', { ascending: false }).order('id')); },

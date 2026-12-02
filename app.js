@@ -1,4 +1,4 @@
-import { createStore, isConfigured, MAX_FILE_BYTES, remainingUploadFiles } from './data.js';
+import { createStore, isConfigured, MAX_FILE_BYTES, remainingUploadFiles, readAuthReturnError } from './data.js?v=google-1';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,7 +29,7 @@ const dayKey = value => { const d = new Date(value || Date.now()); return `${d.g
 const localTime = value => { const d = new Date(value || Date.now()); return `${dayKey(d.toISOString())}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
 const sizeLabel = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`;
 const safeUrl = value => { try { const u = new URL(value); return (u.protocol === 'blob:' || (u.protocol === 'https:' && (u.hostname.endsWith('.supabase.co') || u.hostname === 'images.unsplash.com'))) ? u.href : ''; } catch { return ''; } };
-const state = { store:null, trips:[], tripId:null, data:null, loadedAt:0, tab:'feed', filter:'', contributor:'', type:'all', loading:false, loadId:0, refreshId:0, lifecycle:0, busy:false, composer:null, modalUrls:[], authUnsub:null };
+const state = { store:null, trips:[], tripId:null, data:null, loadedAt:0, tab:'feed', filter:'', contributor:'', type:'all', loading:false, loadId:0, refreshId:0, lifecycle:0, busy:false, composer:null, modalUrls:[], authUnsub:null, authBusy:false, authError:'' };
 let toastTimer;
 
 function toast(message, error = false) {
@@ -66,6 +66,7 @@ function updateShell() {
 }
 async function init(mode = 'auto') {
   const lifecycle = ++state.lifecycle;
+  state.authBusy = false;
   state.loadId++; state.refreshId++; state.loading = false;
   state.authUnsub?.();
   state.store?.dispose();
@@ -173,7 +174,40 @@ function renderGroup() {
 }
 function renderAuth() {
   $('context').innerHTML = '';
-  $('view').innerHTML = `<div class="auth-layout">${heading('WE WERE HERE','Some memories belong to all of us.','Sign in to your private trips, photos and stories.')}<section class="auth-panel"><div class="auth-tabs"><button class="button secondary active" data-action="auth-mode" data-mode="signin">Sign in</button><button class="button ghost" data-action="auth-mode" data-mode="signup">Create account</button></div><form id="auth-form" data-mode="signin"><div id="signup-name" hidden><label class="field">Display name<input name="name" autocomplete="nickname" maxlength="60"></label></div><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label><p class="form-error error" role="alert"></p><button class="button primary" type="submit" id="auth-submit">Sign in</button><p class="muted">Your profile name is visible to your trip members. Your email isn’t shown to them.</p></form></section><button class="button ghost" data-action="preview">Explore a sample trip</button></div>`;
+  $('view').innerHTML = `<div class="auth-layout">${heading('WE WERE HERE','Some memories belong to all of us.','Sign in to your private trips, photos and stories.')}
+    <section class="auth-panel">
+      <button type="button" class="button google-signin" data-action="google-signin" id="google-signin"><img src="./assets/google-g.png" width="20" height="20" alt=""><span>Continue with Google</span></button>
+      <p id="google-auth-error" class="form-error error" role="alert">${esc(state.authError)}</p>
+      <div class="divider"><span>or use email</span></div>
+      <div class="auth-tabs"><button class="button secondary active" data-action="auth-mode" data-mode="signin">Sign in</button><button class="button ghost" data-action="auth-mode" data-mode="signup">Create account</button></div>
+      <form id="auth-form" data-mode="signin"><div id="signup-name" hidden><label class="field">Display name<input name="name" autocomplete="nickname" maxlength="60"></label></div><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" minlength="8" required></label><p class="form-error error" role="alert"></p><button class="button primary" type="submit" id="auth-submit">Sign in</button><p class="muted">Your profile name is visible to your trip members. Your email isn’t shown to them.</p></form>
+    </section><button class="button ghost" data-action="preview">Explore a sample trip</button></div>`;
+  setAuthBusy(state.authBusy);
+}
+function setAuthBusy(busy) {
+  state.authBusy = busy;
+  document.querySelectorAll('#google-signin, #auth-submit, [data-action="auth-mode"], [data-action="preview"]').forEach(el => { el.disabled = busy; });
+  $('google-signin')?.setAttribute('aria-busy', String(busy));
+}
+async function continueWithGoogle() {
+  if (state.authBusy || state.store.mode !== 'cloud') return;
+  const store = state.store;
+  state.authError = '';
+  $('google-auth-error').textContent = '';
+  setAuthBusy(true);
+  let redirecting = false;
+  try {
+    await store.signInWithGoogle();
+    redirecting = true;
+    const label = $('google-signin')?.querySelector('span');
+    if (label) label.textContent = 'Opening Google…';
+  } catch (error) {
+    if (store !== state.store) return;
+    state.authError = error?.message || 'Google sign-in could not start. Please try again.';
+    if ($('google-auth-error')) $('google-auth-error').textContent = state.authError;
+  } finally {
+    if (!redirecting && store === state.store) setAuthBusy(false);
+  }
 }
 function openModal(title, body, options = {}) {
   if ($('modal').open) closeModal();
@@ -335,7 +369,7 @@ async function publishComposer(form) {
 
 document.addEventListener('click', async event => {
   const el = event.target.closest('[data-action]');
-  if (!el || el.disabled || state.busy) return;
+  if (!el || el.disabled || state.busy || state.authBusy) return;
   const a = el.dataset.action, id = el.dataset.id;
   try {
     if (a === 'nav') { state.tab = el.dataset.tab; state.filter = ''; render(); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -364,7 +398,9 @@ document.addEventListener('click', async event => {
     else if (a === 'signout') { closeModal(); await state.store.signOut(); state.data = null; await refreshTrips(); }
     else if (a === 'preview') { closeModal(); await init('demo'); }
     else if (a === 'use-cloud') { closeModal(); await init('cloud'); }
+    else if (a === 'google-signin') await continueWithGoogle();
     else if (a === 'auth-mode') {
+      if (state.authBusy) return;
       const signup = el.dataset.mode === 'signup';
       $('auth-form').dataset.mode = el.dataset.mode; $('signup-name').hidden = !signup; $('auth-form').elements.name.required = signup; $('auth-submit').textContent = signup ? 'Create account' : 'Sign in'; $('auth-form').elements.password.autocomplete = signup ? 'new-password' : 'current-password';
       document.querySelectorAll('[data-action="auth-mode"]').forEach(b => b.classList.toggle('active',b === el));
@@ -375,9 +411,12 @@ document.addEventListener('click', async event => {
 document.addEventListener('submit', async event => {
   const form = event.target;
   event.preventDefault();
-  if (state.busy) return;
+  if (state.busy || state.authBusy) return;
   if (form.id === 'auth-form') {
-    const button = form.querySelector('[type="submit"]'); button.disabled = true;
+    const store = state.store;
+    setAuthBusy(true);
+    state.authError = '';
+    if ($('google-auth-error')) $('google-auth-error').textContent = '';
     const data = new FormData(form);
     form.querySelector('.form-error').textContent = '';
     try {
@@ -387,7 +426,7 @@ document.addEventListener('submit', async event => {
       } else await state.store.signIn(data.get('email').trim(),data.get('password'));
       if (state.store.user) await refreshTrips();
     } catch (error) { form.querySelector('.form-error').textContent = error.message; }
-    finally { button.disabled = false; }
+    finally { if (store === state.store) setAuthBusy(false); }
     return;
   }
   // Read form values before runBusy disables them (disabled fields are omitted by FormData).
@@ -442,6 +481,20 @@ document.addEventListener('visibilitychange', () => {
 // preserve open dialogs, file selections and in-progress uploads.
 setInterval(() => { if (canRefreshSignedMedia()) loadTrip().catch(report); },240000);
 window.addEventListener('beforeunload', event => { if(state.busy) { event.preventDefault(); event.returnValue = ''; } });
+
+// Handle cancelled sign-ins without leaving provider error details in the URL.
+const authReturnError = readAuthReturnError(location.href);
+if (authReturnError) {
+  state.authError = authReturnError.message;
+  history.replaceState({}, '', authReturnError.cleanUrl);
+}
+window.addEventListener('pageshow', event => {
+  if (event.persisted && !state.store?.user) {
+    setAuthBusy(false);
+    const label = $('google-signin')?.querySelector('span');
+    if (label) label.textContent = 'Continue with Google';
+  }
+});
 
 const incoming = new URL(location.href).searchParams.get('invite');
 if (incoming) sessionStorage.setItem('wwh-pending-invite',incoming);
