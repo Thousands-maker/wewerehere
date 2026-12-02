@@ -4,7 +4,7 @@ A private social space for shared travel memories. A mobile-first web app with a
 
 ## Current status
 
-The first version is prepared for GitHub Pages. Repository access is configured; GitHub Pages hosting and the Supabase sign-in redirect settings must be enabled before using the shared website.
+The first version is live at **[thousands-maker.github.io/wewerehere](https://thousands-maker.github.io/wewerehere/)**. GitHub Pages completed deployment successfully, the hosted application files match the source, and the live Supabase sign-in screen loads. The dashboard redirect settings have been saved; the email confirmation return still needs testing with a real account.
 
 **The app is configured with the supplied Supabase project URL and publishable key.** The database setup has been applied. Read-only checks confirmed that all eight public application tables exist and deny signed-out reads. Email sign-up is enabled with email confirmation required. Account sign-in, membership authorization and storage flows still need verification with separate accounts. With both configuration values present the website opens the sign-in screen. Use the “Explore a sample trip” button for a separate browser-local preview. Preview changes are saved only on that device and never become shared group content automatically.
 
